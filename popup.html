@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>超星网课自动助手</title>
+  <style>
+    body {
+      width: 280px;
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: #f8fafc;
+      box-sizing: border-box;
+    }
+    h3 {
+      margin: 0 0 4px 0;
+      font-size: 16px;
+      font-weight: 600;
+      background: linear-gradient(to right, #60a5fa, #a7f3d0);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .logo-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #3b82f6;
+      box-shadow: 0 0 6px #3b82f6;
+    }
+    p.desc {
+      font-size: 11px;
+      color: #94a3b8;
+      margin: 0 0 12px 0;
+      line-height: 1.4;
+    }
+    
+    /* 详细运行状态面板 */
+    .status-container {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .status-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      padding-bottom: 6px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .status-value-badge {
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+    .badge-ok {
+      background: rgba(16, 185, 129, 0.15);
+      color: #10b981;
+    }
+    .badge-warn {
+      background: rgba(245, 158, 11, 0.15);
+      color: #f59e0b;
+    }
+    .status-row-detail {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+    .status-row-detail span.val {
+      color: #cbd5e1;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .btn {
+      display: block;
+      width: 100%;
+      background: #3b82f6;
+      color: white;
+      text-align: center;
+      padding: 8px 0;
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 4px 10px rgba(59, 130, 246, 0.2);
+      outline: none;
+    }
+    .btn:hover {
+      background: #2563eb;
+      transform: translateY(-1px);
+    }
+    .btn:active {
+      transform: translateY(1px);
+    }
+    .btn-secondary {
+      background: #475569;
+      box-shadow: none;
+    }
+    .btn-secondary:hover {
+      background: #334155;
+    }
+    .btn-danger {
+      background: #ef4444;
+      box-shadow: 0 4px 10px rgba(239, 68, 68, 0.2);
+    }
+    .btn-danger:hover {
+      background: #dc2626;
+    }
+    .btn-success {
+      background: #10b981;
+      box-shadow: 0 4px 10px rgba(16, 185, 129, 0.2);
+    }
+    .btn-success:hover {
+      background: #059669;
+    }
+  </style>
+</head>
+<body>
+  <h3><div class="logo-dot"></div>超星网课自动助手</h3>
+  <p class="desc">助手需在真实学习通页面或本地沙盒内运行。</p>
+  
+  <!-- 实时运行状态 -->
+  <div class="status-container" id="status-panel" style="display: none;">
+    <div class="status-title-row">
+      <span>助手运行状态</span>
+      <span class="status-value-badge badge-ok" id="status-val">运行中</span>
+    </div>
+    <div class="status-row-detail">
+      <span>📹 视频播放:</span>
+      <span class="val" id="status-video">未检测到</span>
+    </div>
+    <div class="status-row-detail">
+      <span>📄 文档阅读:</span>
+      <span class="val" id="status-doc">未检测到</span>
+    </div>
+    <div class="status-row-detail">
+      <span>📝 章节测验:</span>
+      <span class="val" id="status-quiz">未检测到</span>
+    </div>
+    <div class="status-row-detail">
+      <span>🔒 切换章节锁:</span>
+      <span class="val" id="status-lock">空闲</span>
+    </div>
+  </div>
+  
+  <div class="btn-group">
+    <!-- 启动/暂停进程 双按钮 -->
+    <div style="display: flex; gap: 8px; width: 100%;">
+      <button class="btn btn-success" id="popup-btn-run" style="flex: 1; display: none;">启动进程</button>
+      <button class="btn btn-danger" id="popup-btn-pause" style="flex: 1; display: none;">暂停进程</button>
+    </div>
+    
+    <button class="btn" id="open-sandbox" style="margin-top: 4px;">打开本地测试沙盒</button>
+    <button class="btn btn-secondary" id="toggle-panel">展开/折叠网页控制面板</button>
+  </div>
+
+  <script>
+    // 打开测试沙盒
+    document.getElementById('open-sandbox').addEventListener('click', () => {
+      chrome.tabs.create({ url: 'http://localhost:3000/index.html' });
+    });
+
+    // 展开/折叠网页面板
+    document.getElementById('toggle-panel').addEventListener('click', async () => {
+      try {
+        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        if (tab) {
+          chrome.tabs.sendMessage(tab.id, { action: 'togglePanel' }).catch(() => {
+            alert('当前页面未检测到助手模块！请确保正处于学习通网课页面，且扩展已启用。');
+          });
+        }
+      } catch (e) {
+        alert('控制指令发送失败，请重试！');
+      }
+    });
+
+    // 远程一键启动/暂停控制
+    const runBtn = document.getElementById('popup-btn-run');
+    const pauseBtn = document.getElementById('popup-btn-pause');
+
+    runBtn.addEventListener('click', () => {
+      try {
+        chrome.storage.local.set({ isPaused: false }, () => {
+          updateStats();
+        });
+      } catch (e) {}
+    });
+
+    pauseBtn.addEventListener('click', () => {
+      try {
+        chrome.storage.local.set({ isPaused: true }, () => {
+          updateStats();
+        });
+      } catch (e) {}
+    });
+
+    // 定期轮询当前活动标签页的运行数据以更新 Popup 视图
+    async function updateStats() {
+      try {
+        const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        if (!tab) return;
+        
+        chrome.tabs.sendMessage(tab.id, { action: 'getAppState' }, (response) => {
+          const panel = document.getElementById('status-panel');
+          if (chrome.runtime.lastError || !response || !response.success) {
+            // 当前页面不支持助手或未加载
+            panel.style.display = 'none';
+            runBtn.style.display = 'none';
+            pauseBtn.style.display = 'none';
+            return;
+          }
+
+          // 成功获取数据，显示并渲染 UI
+          panel.style.display = 'flex';
+          runBtn.style.display = 'block';
+          pauseBtn.style.display = 'block';
+
+          const state = response.data;
+          const statusVal = document.getElementById('status-val');
+          const videoText = document.getElementById('status-video');
+          const docText = document.getElementById('status-doc');
+          const quizText = document.getElementById('status-quiz');
+          const lockText = document.getElementById('status-lock');
+
+          // 暂停状态控制与按钮高亮同步
+          if (state.isPaused) {
+            statusVal.innerText = '暂停中';
+            statusVal.className = 'status-value-badge badge-warn';
+            
+            runBtn.style.opacity = '0.4';
+            runBtn.style.boxShadow = 'none';
+            pauseBtn.style.opacity = '1';
+            pauseBtn.style.boxShadow = '0 4px 12px rgba(239, 68, 68, 0.4)';
+          } else {
+            statusVal.innerText = '运行中';
+            statusVal.className = 'status-value-badge badge-ok';
+            
+            runBtn.style.opacity = '1';
+            runBtn.style.boxShadow = '0 4px 12px rgba(16, 185, 129, 0.4)';
+            pauseBtn.style.opacity = '0.4';
+            pauseBtn.style.boxShadow = 'none';
+          }
+
+          // 视频
+          if (state.video.detected) {
+            videoText.innerText = state.video.status === '已完成' ? '已完成 (100%)' : `${state.video.status} (${state.video.progress}%)`;
+          } else {
+            videoText.innerText = '未检测到';
+          }
+
+          // 文档
+          if (state.doc.detected) {
+            docText.innerText = state.doc.status === '已完成' ? '已完成 (100%)' : `${state.doc.status} (${state.doc.progress}%)`;
+          } else {
+            docText.innerText = '未检测到';
+          }
+
+          // 测验
+          if (state.quiz.detected) {
+            quizText.innerText = state.quiz.status === '已完成' ? '已完成并提交' : `${state.quiz.status} (${state.quiz.current}/${state.quiz.total} 题)`;
+          } else {
+            quizText.innerText = '未检测到';
+          }
+
+          // 跳转锁
+          lockText.innerText = state.lock;
+        });
+      } catch (e) {}
+    }
+
+    // 启动轮询定时器
+    updateStats();
+    const interval = setInterval(updateStats, 1000);
+    
+    // 页面关闭时清理定时器
+    window.addEventListener('unload', () => {
+      clearInterval(interval);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+{
+  "manifest_version": 3,
+  "name": "超星学习通全自动刷课助手",
+  "version": "1.0.0",
+  "description": "集视频自动播放（防失去焦点挂起）、文档滚动阅读、课后测验自动答题（免费题库 + AI 混合智能检索）以及精致悬浮面板于一体的网课自动化工具。",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; connect-src *; font-src fonts.gstatic.com"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.chaoxing.com/*",
+        "*://*.xuexitong.cn/*",
+        "*://*.xxt.cn/*",
+        "*://*.xuexitong.com/*",
+        "http://localhost:3000/*"
+      ],
+      "js": ["TyprMd5.js", "content.js"],
+      "css": ["content.css"],
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["table.json"],
+      "matches": [
+        "*://*.chaoxing.com/*",
+        "*://*.xuexitong.cn/*",
+        "*://*.xxt.cn/*",
+        "*://*.xuexitong.com/*",
+        "http://localhost:3000/*"
+      ]
+    }
+  ],
+  "action": {
+    "default_title": "学习通刷课助手",
+    "default_popup": "popup.html"
+  }
+}
